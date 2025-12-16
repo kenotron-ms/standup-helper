@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Repo Standup Helper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --border-color: #30363d;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --accent-blue: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-purple: #a371f7;
+      --accent-orange: #d29922;
+      --accent-red: #f85149;
+      --accent-pink: #db61a2;
+      --accent-cyan: #39c5cf;
+      --accent-yellow: #f0c000;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.3;
+      font-size: 12px;
+    }
+
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 8px 12px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .logo svg {
+      width: 18px;
+      height: 18px;
+      fill: var(--text-primary);
+    }
+
+    .logo h1 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .repo-badges {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .repo-badge {
+      background: var(--bg-tertiary);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .repo-badge:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .repo-badge.active {
+      border-color: var(--accent-green);
+      background: rgba(63, 185, 80, 0.1);
+    }
+
+    .repo-badge .repo-color {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .repo-badge a {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    .repo-badge .remove-repo {
+      color: var(--text-secondary);
+      margin-left: 2px;
+      cursor: pointer;
+      font-size: 0.7rem;
+    }
+
+    .repo-badge .remove-repo:hover {
+      color: var(--accent-red);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--bg-secondary);
+      border-color: var(--text-secondary);
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #2ea043;
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    .btn-danger:hover {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    .btn-add {
+      background: transparent;
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .btn-add:hover {
+      background: var(--accent-cyan);
+      color: #000;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .filter-group label {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+    }
+
+    select, input[type="text"], input[type="password"] {
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 0.7rem;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .stat-card .label {
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .stat-card .value {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-row {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    /* Day groupings */
+    .day-group {
+      margin-bottom: 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+
+    .day-header {
+      padding: 4px 8px;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .day-header .day-count {
+      background: var(--bg-primary);
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 0.6rem;
+    }
+
+    /* Person groupings */
+    .person-group {
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .person-group:last-child {
+      border-bottom: none;
+    }
+
+    .person-header {
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-secondary);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .person-header:hover {
+      background: var(--bg-tertiary);
+    }
+
+    .person-header img {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .person-header .person-name {
+      font-weight: 600;
+      font-size: 0.8rem;
+      flex: 1;
+    }
+
+    .person-header .person-stats {
+      display: flex;
+      gap: 6px;
+      font-size: 0.6rem;
+    }
+
+    .person-header .stat-pill {
+      padding: 1px 5px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .stat-pill.commits { background: var(--accent-green); color: #fff; }
+    .stat-pill.prs { background: var(--accent-purple); color: #fff; }
+    .stat-pill.issues { background: var(--accent-orange); color: #000; }
+
+    .person-header .expand-icon {
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      transition: transform 0.2s;
+    }
+
+    .person-group.expanded .expand-icon {
+      transform: rotate(90deg);
+    }
+
+    .person-activities {
+      display: none;
+      padding: 0 8px 6px 40px;
+    }
+
+    .person-group.expanded .person-activities {
+      display: block;
+    }
+
+    .person-activity {
+      padding: 3px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 0.7rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .person-activity:last-child {
+      border-bottom: none;
+    }
+
+    .person-activity .type-badge {
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .person-activity .activity-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .person-activity .activity-text a {
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .person-activity .activity-text a:hover {
+      color: var(--accent-blue);
+    }
+
+    .person-activity .repo-indicator {
+      font-size: 0.55rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .person-activity .activity-time {
+      color: var(--text-secondary);
+      font-size: 0.6rem;
+      flex-shrink: 0;
+    }
+
+    /* Current speaker highlight */
+    .person-group.speaking {
+      border: 1px solid var(--accent-blue);
+      border-radius: 4px;
+      margin: 2px 0;
+    }
+
+    .person-group.speaking .person-header {
+      background: rgba(88, 166, 255, 0.1);
+    }
+
+    /* Navigation buttons for standup */
+    .standup-nav {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .standup-nav .btn {
+      padding: 2px 6px;
+      font-size: 0.65rem;
+    }
+
+    .standup-nav .current-person {
+      font-size: 0.7rem;
+      color: var(--accent-blue);
+      font-weight: 600;
+      margin: 0 4px;
+    }
+
+    /* Keyboard hints */
+    .keyboard-hints {
+      margin-top: 8px;
+      padding: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 0.65rem;
+    }
+
+    .keyboard-hints .hint-title {
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
+    .keyboard-hints .hint-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+      color: var(--text-secondary);
+    }
+
+    .keyboard-hints kbd {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-family: inherit;
+      font-size: 0.6rem;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .section {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 4px 8px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-tertiary);
+    }
+
+    .section-header h2 {
+      font-size: 0.7rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .section-header h2 svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .section-content {
+      padding: 4px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+
+    .type-badge {
+      font-size: 0.5rem;
+      padding: 1px 4px;
+      border-radius: 2px;
+      font-weight: 600;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .type-commit { background: var(--accent-green); color: #fff; }
+    .type-pr { background: var(--accent-purple); color: #fff; }
+    .type-issue { background: var(--accent-orange); color: #000; }
+    .type-review { background: var(--accent-pink); color: #fff; }
+    .type-comment { background: var(--accent-blue); color: #fff; }
+
+    .team-member {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px;
+      background: var(--bg-tertiary);
+      border-radius: 3px;
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+    }
+
+    .team-member:hover {
+      border-color: var(--border-color);
+    }
+
+    .team-member:last-child {
+      margin-bottom: 0;
+    }
+
+    .team-member img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+    }
+
+    .member-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .member-name {
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .member-stats {
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+    }
+
+    .member-repos {
+      display: flex;
+      gap: 2px;
+    }
+
+    .member-repos .repo-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .member-activity-bar {
+      flex: 1;
+      height: 3px;
+      background: var(--bg-primary);
+      border-radius: 2px;
+      overflow: hidden;
+      max-width: 50px;
+    }
+
+    .member-activity-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+      border-radius: 2px;
+    }
+
+    .standup-notes {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      margin-top: 6px;
+    }
+
+    .standup-notes textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 6px 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.7rem;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .standup-notes textarea:focus {
+      outline: none;
+    }
+
+    .standup-notes textarea::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .notes-footer {
+      padding: 4px 8px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notes-footer .hint {
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border-color);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 6px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-state {
+      text-align: center;
+      padding: 20px;
+      color: var(--accent-red);
+      font-size: 0.75rem;
+    }
+
+    .error-state h3 {
+      margin-bottom: 4px;
+      font-size: 0.8rem;
+    }
+
+    .token-setup {
+      max-width: 400px;
+      margin: 60px auto;
+      text-align: center;
+      padding: 20px;
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .token-setup h2 {
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .token-setup p {
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      font-size: 0.75rem;
+    }
+
+    .token-setup input {
+      width: 100%;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 0.75rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+    }
+
+    .summary-section {
+      margin-top: 8px;
+    }
+
+    .summary-card {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 10px 12px;
+      position: relative;
+    }
+
+    .summary-card h3 {
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .summary-card h3 svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .summary-list {
+      list-style: none;
+    }
+
+    .summary-list li {
+      padding: 3px 0;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 0.7rem;
+    }
+
+    .summary-list li:last-child {
+      border-bottom: none;
+    }
+
+    .summary-list .bullet {
+      color: var(--accent-green);
+      font-weight: bold;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-dot.error {
+      background: var(--accent-red);
+      animation: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+      font-size: 0.7rem;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success {
+      border-color: var(--accent-green);
+    }
+
+    .toast.error {
+      border-color: var(--accent-red);
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px;
+      max-width: 400px;
+      width: 90%;
+    }
+
+    .modal-content h3 {
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 0.75rem;
+    }
+
+    .modal-content .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-content .btn-row .btn {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .repo-list-section {
+      margin-top: 6px;
+      padding: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+
+    .repo-list-section h4 {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .repo-list-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      background: var(--bg-tertiary);
+      border-radius: 3px;
+      margin-bottom: 4px;
+      font-size: 0.7rem;
+    }
+
+    .repo-list-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .repo-list-item .repo-color-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .repo-list-item .repo-name {
+      flex: 1;
+    }
+
+    .repo-list-item .repo-stats {
+      color: var(--text-secondary);
+      font-size: 0.6rem;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Token Setup (shown if no token) -->
+    <div id="tokenSetup" class="token-setup hidden">
+      <svg width="48" height="48" viewBox="0 0 16 16" fill="currentColor" style="margin-bottom: 16px; color: var(--text-secondary);">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+      <h2>Multi-Repo Standup Helper</h2>
+      <p>Track work across multiple GitHub repositories</p>
+      <p>Enter your GitHub personal access token to get started.</p>
+      <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+      <button class="btn btn-primary" onclick="saveToken()" style="width: 100%;">
+        Save Token & Connect
+      </button>
+      <p style="margin-top: 16px; font-size: 0.75rem; color: var(--text-secondary);">
+        Token needs <code>repo</code> scope for private repos
+      </p>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="container hidden">
+      <header>
+        <div class="logo">
+          <svg viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          <h1>Multi-Repo Standup</h1>
+        </div>
+        <div class="repo-badges" id="repoBadges">
+          <!-- Repo badges will be inserted here -->
+        </div>
+        <div class="header-actions">
+          <div class="status-indicator">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Connected</span>
+          </div>
+          <button class="btn btn-add" onclick="showAddRepoModal()">
+            + Add Repo
+          </button>
+          <button class="btn" onclick="refreshData()">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+            </svg>
+            Refresh
+          </button>
+          <button class="btn btn-primary" onclick="generateSummary()">
+            Summary
+          </button>
+          <button class="btn btn-danger" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <div class="filters">
+        <div class="filter-group">
+          <label>Time:</label>
+          <select id="timeRange" onchange="applyFilters()">
+            <option value="1">24 hours</option>
+            <option value="3">3 days</option>
+            <option value="7" selected>7 days</option>
+            <option value="14">14 days</option>
+            <option value="30">30 days</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Repo:</label>
+          <select id="repoFilter" onchange="applyFilters()">
+            <option value="all">All Repos</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Member:</label>
+          <select id="memberFilter" onchange="applyFilters()">
+            <option value="all">All Members</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Type:</label>
+          <select id="typeFilter" onchange="applyFilters()">
+            <option value="all">All Types</option>
+            <option value="commit">Commits</option>
+            <option value="pr">Pull Requests</option>
+            <option value="issue">Issues</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-row" id="statsRow">
+        <div class="stat-card">
+          <div class="label">Repos</div>
+          <div class="value" id="statRepos">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Commits</div>
+          <div class="value" id="statCommits">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">PRs</div>
+          <div class="value" id="statPRs">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Merged</div>
+          <div class="value" id="statMerged">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Issues</div>
+          <div class="value" id="statIssues">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Contributors</div>
+          <div class="value" id="statContributors">-</div>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="section">
+          <div class="section-header">
+            <h2>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1h8zm-7.978-1A.261.261 0 0 1 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002a.274.274 0 0 1-.014.002H7.022zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4 0 .667.333 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816zM4.92 10A5.493 5.493 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275zM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0zm3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+              </svg>
+              Cross-Repo Activity
+            </h2>
+            <div class="standup-nav" id="standupNav">
+              <button class="btn" onclick="prevPerson()" title="Previous person (←)">◀ Prev</button>
+              <span class="current-person" id="currentPersonLabel">-</span>
+              <button class="btn" onclick="nextPerson()" title="Next person (→)">Next ▶</button>
+            </div>
+          </div>
+          <div class="section-content" id="activityList">
+            <div class="loading">
+              <div class="spinner"></div>
+              <span>Loading activity...</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section">
+            <div class="section-header">
+              <h2>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1h8zm-7.978-1A.261.261 0 0 1 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002a.274.274 0 0 1-.014.002H7.022zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4 0 .667.333 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816zM4.92 10A5.493 5.493 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275zM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0zm3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+                </svg>
+                Team Members
+              </h2>
+            </div>
+            <div class="section-content" id="teamList">
+              <div class="loading">
+                <div class="spinner"></div>
+                <span>Loading team...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="repo-list-section" id="repoListSection">
+            <h4>📦 Tracked Repositories</h4>
+            <div id="repoListItems">
+              <!-- Repo items will be inserted here -->
+            </div>
+          </div>
+
+          <div class="standup-notes">
+            <div class="section-header">
+              <h2>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5zm0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5z"/>
+                  <path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2z"/>
+                  <path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1z"/>
+                </svg>
+                Notes
+              </h2>
+            </div>
+            <textarea id="standupNotes" placeholder="Add your standup notes here...&#10;&#10;Yesterday:&#10;- &#10;&#10;Today:&#10;- &#10;&#10;Blockers:&#10;- "></textarea>
+            <div class="notes-footer">
+              <span class="hint">Auto-saved</span>
+              <button class="btn" onclick="copyNotes()">Copy</button>
+            </div>
+          </div>
+
+          <div class="keyboard-hints">
+            <div class="hint-title">⌨️ Shortcuts</div>
+            <div class="hint-row"><kbd>←</kbd><kbd>→</kbd> Navigate people</div>
+            <div class="hint-row"><kbd>Space</kbd> Toggle details</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="summarySection" class="summary-section hidden">
+        <div class="summary-card">
+          <button class="btn copy-btn" onclick="copySummary()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+              <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+            </svg>
+            Copy
+          </button>
+          <h3>
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="var(--accent-green)">
+              <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+            </svg>
+            Cross-Repo Summary
+          </h3>
+          <div id="summaryContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Repo Modal -->
+  <div id="addRepoModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Add Repository</h3>
+      <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 12px;">Enter the owner/repo (e.g., kenotron-ms/standup-helper)</p>
+      <input type="text" id="newRepoInput" placeholder="owner/repo" onkeypress="if(event.key==='Enter')addRepo()">
+      <div class="btn-row">
+        <button class="btn" onclick="hideAddRepoModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="addRepo()">Add Repository</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_BASE = 'https://api.github.com';
+
+    // Predefined repo colors
+    const REPO_COLORS = [
+      '#58a6ff', // blue
+      '#3fb950', // green
+      '#a371f7', // purple
+      '#d29922', // orange
+      '#f85149', // red
+      '#db61a2', // pink
+      '#39c5cf', // cyan
+      '#f0c000', // yellow
+    ];
+
+    // State
+    let repos = [];
+    let allActivity = [];
+    let teamMembers = new Map();
+    let currentFilters = {
+      days: 7,
+      repo: 'all',
+      member: 'all',
+      type: 'all'
+    };
+    let sortedPeople = [];
+    let currentPersonIndex = -1;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      const token = localStorage.getItem('gh_token');
+      if (token) {
+        loadRepos();
+        showMainApp();
+        if (repos.length > 0) {
+          loadData();
+        }
+      } else {
+        showTokenSetup();
+      }
+
+      // Load saved notes
+      const savedNotes = localStorage.getItem('standup_notes_multi');
+      if (savedNotes) {
+        document.getElementById('standupNotes').value = savedNotes;
+      }
+
+      // Auto-save notes
+      document.getElementById('standupNotes').addEventListener('input', (e) => {
+        localStorage.setItem('standup_notes_multi', e.target.value);
+      });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          nextPerson();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          prevPerson();
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          toggleCurrentPerson();
+        } else if (e.key === 'Escape') {
+          hideAddRepoModal();
+        }
+      });
+    });
+
+    function loadRepos() {
+      const saved = localStorage.getItem('standup_repos');
+      if (saved) {
+        repos = JSON.parse(saved);
+      } else {
+        // Default repos - your two repos
+        repos = [
+          { owner: 'kenotron-ms', name: 'standup-helper' },
+          { owner: 'kenotron-ms', name: 'amplifier-setup' }
+        ];
+        saveRepos();
+      }
+      updateRepoBadges();
+      updateRepoFilter();
+      updateRepoList();
+    }
+
+    function saveRepos() {
+      localStorage.setItem('standup_repos', JSON.stringify(repos));
+    }
+
+    function getRepoColor(index) {
+      return REPO_COLORS[index % REPO_COLORS.length];
+    }
+
+    function getRepoFullName(repo) {
+      return `${repo.owner}/${repo.name}`;
+    }
+
+    function showTokenSetup() {
+      document.getElementById('tokenSetup').classList.remove('hidden');
+      document.getElementById('mainApp').classList.add('hidden');
+    }
+
+    function showMainApp() {
+      document.getElementById('tokenSetup').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+    }
+
+    function saveToken() {
+      const token = document.getElementById('tokenInput').value.trim();
+      if (token) {
+        localStorage.setItem('gh_token', token);
+        loadRepos();
+        showMainApp();
+        loadData();
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('gh_token');
+      allActivity = [];
+      teamMembers.clear();
+      showTokenSetup();
+      showToast('Logged out successfully', 'success');
+    }
+
+    function getToken() {
+      return localStorage.getItem('gh_token');
+    }
+
+    function setStatus(connected, text) {
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      dot.className = connected ? 'status-dot' : 'status-dot error';
+      statusText.textContent = text || (connected ? 'Connected' : 'Error');
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast ${type} show`;
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    function updateRepoBadges() {
+      const container = document.getElementById('repoBadges');
+      container.innerHTML = repos.map((repo, i) => `
+        <span class="repo-badge active" data-repo="${getRepoFullName(repo)}">
+          <span class="repo-color" style="background: ${getRepoColor(i)}"></span>
+          <a href="https://github.com/${getRepoFullName(repo)}" target="_blank">${repo.name}</a>
+          <span class="remove-repo" onclick="removeRepo(${i})" title="Remove">×</span>
+        </span>
+      `).join('');
+    }
+
+    function updateRepoFilter() {
+      const select = document.getElementById('repoFilter');
+      select.innerHTML = '<option value="all">All Repos</option>' +
+        repos.map(repo => `<option value="${getRepoFullName(repo)}">${repo.name}</option>`).join('');
+    }
+
+    function updateRepoList() {
+      const container = document.getElementById('repoListItems');
+      if (repos.length === 0) {
+        container.innerHTML = '<div class="empty-state">No repos added yet</div>';
+        return;
+      }
+
+      // Calculate stats per repo
+      const repoStats = new Map();
+      repos.forEach(repo => repoStats.set(getRepoFullName(repo), { commits: 0, prs: 0, issues: 0 }));
+
+      allActivity.forEach(a => {
+        const stats = repoStats.get(a.repo);
+        if (stats) {
+          if (a.type === 'commit') stats.commits++;
+          else if (a.type === 'pr') stats.prs++;
+          else if (a.type === 'issue') stats.issues++;
+        }
+      });
+
+      container.innerHTML = repos.map((repo, i) => {
+        const fullName = getRepoFullName(repo);
+        const stats = repoStats.get(fullName) || { commits: 0, prs: 0, issues: 0 };
+        const total = stats.commits + stats.prs + stats.issues;
+        return `
+          <div class="repo-list-item">
+            <span class="repo-color-dot" style="background: ${getRepoColor(i)}"></span>
+            <span class="repo-name">${repo.name}</span>
+            <span class="repo-stats">${total} activities</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showAddRepoModal() {
+      document.getElementById('addRepoModal').classList.remove('hidden');
+      document.getElementById('newRepoInput').focus();
+    }
+
+    function hideAddRepoModal() {
+      document.getElementById('addRepoModal').classList.add('hidden');
+      document.getElementById('newRepoInput').value = '';
+    }
+
+    function addRepo() {
+      const input = document.getElementById('newRepoInput').value.trim();
+      const match = input.match(/^([^\/]+)\/([^\/]+)$/);
+
+      if (!match) {
+        showToast('Invalid format. Use owner/repo', 'error');
+        return;
+      }
+
+      const [, owner, name] = match;
+      const fullName = `${owner}/${name}`;
+
+      // Check if already exists
+      if (repos.some(r => getRepoFullName(r) === fullName)) {
+        showToast('Repository already added', 'error');
+        return;
+      }
+
+      repos.push({ owner, name });
+      saveRepos();
+      updateRepoBadges();
+      updateRepoFilter();
+      hideAddRepoModal();
+      showToast(`Added ${name}`, 'success');
+
+      // Reload data to include new repo
+      loadData();
+    }
+
+    function removeRepo(index) {
+      const repo = repos[index];
+      repos.splice(index, 1);
+      saveRepos();
+      updateRepoBadges();
+      updateRepoFilter();
+
+      // Remove activity from this repo
+      allActivity = allActivity.filter(a => a.repo !== getRepoFullName(repo));
+
+      updateStats();
+      renderActivity();
+      renderTeamMembers();
+      updateRepoList();
+
+      showToast(`Removed ${repo.name}`, 'success');
+    }
+
+    async function fetchGitHub(endpoint) {
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        headers: {
+          'Authorization': `token ${getToken()}`,
+          'Accept': 'application/vnd.github.v3+json'
+        }
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Invalid token');
+        } else if (response.status === 404) {
+          throw new Error('Not found');
+        }
+        throw new Error(`API error: ${response.status}`);
+      }
+
+      return response.json();
+    }
+
+    async function loadData() {
+      if (repos.length === 0) {
+        document.getElementById('activityList').innerHTML = `
+          <div class="empty-state">
+            <p>No repositories added yet.</p>
+            <button class="btn btn-add" onclick="showAddRepoModal()" style="margin-top: 8px;">+ Add Repository</button>
+          </div>
+        `;
+        document.getElementById('teamList').innerHTML = '<div class="empty-state">Add repos to see team</div>';
+        return;
+      }
+
+      try {
+        setStatus(true, 'Loading...');
+        allActivity = [];
+        teamMembers.clear();
+
+        // Load data from all repos in parallel
+        await Promise.all(repos.map(repo => loadRepoData(repo)));
+
+        setStatus(true, `${repos.length} repos`);
+        updateStats();
+        renderActivity();
+        renderTeamMembers();
+        populateMemberFilter();
+        updateRepoList();
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setStatus(false, 'Error');
+        showError(error.message);
+      }
+    }
+
+    async function loadRepoData(repo) {
+      const fullName = getRepoFullName(repo);
+
+      await Promise.all([
+        loadCommits(repo, fullName),
+        loadPullRequests(repo, fullName),
+        loadIssues(repo, fullName)
+      ]);
+    }
+
+    async function loadCommits(repo, fullName) {
+      const since = new Date();
+      since.setDate(since.getDate() - 30);
+
+      try {
+        const commits = await fetchGitHub(
+          `/repos/${fullName}/commits?since=${since.toISOString()}&per_page=100`
+        );
+
+        commits.forEach(commit => {
+          const author = commit.author || commit.commit.author;
+          const activity = {
+            type: 'commit',
+            title: commit.commit.message.split('\n')[0],
+            author: author?.login || commit.commit.author.name,
+            avatar: author?.avatar_url || '',
+            date: new Date(commit.commit.author.date),
+            url: commit.html_url,
+            sha: commit.sha.substring(0, 7),
+            repo: fullName,
+            repoName: repo.name
+          };
+          allActivity.push(activity);
+          trackMember(activity.author, activity.avatar, fullName);
+        });
+      } catch (e) {
+        console.warn(`Could not load commits from ${fullName}:`, e.message);
+      }
+    }
+
+    async function loadPullRequests(repo, fullName) {
+      try {
+        const prs = await fetchGitHub(
+          `/repos/${fullName}/pulls?state=all&per_page=100&sort=updated`
+        );
+
+        prs.forEach(pr => {
+          const activity = {
+            type: 'pr',
+            title: pr.title,
+            author: pr.user.login,
+            avatar: pr.user.avatar_url,
+            date: new Date(pr.updated_at),
+            url: pr.html_url,
+            number: pr.number,
+            state: pr.merged_at ? 'merged' : pr.state,
+            repo: fullName,
+            repoName: repo.name
+          };
+          allActivity.push(activity);
+          trackMember(activity.author, activity.avatar, fullName);
+        });
+      } catch (e) {
+        console.warn(`Could not load PRs from ${fullName}:`, e.message);
+      }
+    }
+
+    async function loadIssues(repo, fullName) {
+      try {
+        const issues = await fetchGitHub(
+          `/repos/${fullName}/issues?state=all&per_page=100&sort=updated`
+        );
+
+        issues.filter(i => !i.pull_request).forEach(issue => {
+          const activity = {
+            type: 'issue',
+            title: issue.title,
+            author: issue.user.login,
+            avatar: issue.user.avatar_url,
+            date: new Date(issue.updated_at),
+            url: issue.html_url,
+            number: issue.number,
+            state: issue.state,
+            repo: fullName,
+            repoName: issue.repository?.name || repo.name
+          };
+          allActivity.push(activity);
+          trackMember(activity.author, activity.avatar, fullName);
+        });
+      } catch (e) {
+        console.warn(`Could not load issues from ${fullName}:`, e.message);
+      }
+    }
+
+    function trackMember(username, avatar, repo) {
+      if (!teamMembers.has(username)) {
+        teamMembers.set(username, {
+          username,
+          avatar,
+          repos: new Set()
+        });
+      }
+      teamMembers.get(username).repos.add(repo);
+    }
+
+    function updateStats() {
+      const filtered = getFilteredActivity();
+
+      const commits = filtered.filter(a => a.type === 'commit').length;
+      const prs = filtered.filter(a => a.type === 'pr').length;
+      const merged = filtered.filter(a => a.type === 'pr' && a.state === 'merged').length;
+      const issues = filtered.filter(a => a.type === 'issue' && a.state === 'closed').length;
+      const contributors = new Set(filtered.map(a => a.author)).size;
+      const activeRepos = new Set(filtered.map(a => a.repo)).size;
+
+      document.getElementById('statRepos').textContent = activeRepos;
+      document.getElementById('statCommits').textContent = commits;
+      document.getElementById('statPRs').textContent = prs;
+      document.getElementById('statMerged').textContent = merged;
+      document.getElementById('statIssues').textContent = issues;
+      document.getElementById('statContributors').textContent = contributors;
+    }
+
+    function getFilteredActivity() {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - currentFilters.days);
+
+      return allActivity.filter(a => {
+        if (a.date < cutoff) return false;
+        if (currentFilters.repo !== 'all' && a.repo !== currentFilters.repo) return false;
+        if (currentFilters.member !== 'all' && a.author !== currentFilters.member) return false;
+        if (currentFilters.type !== 'all' && a.type !== currentFilters.type) return false;
+        return true;
+      }).sort((a, b) => b.date - a.date);
+    }
+
+    function getRepoColorByName(repoFullName) {
+      const index = repos.findIndex(r => getRepoFullName(r) === repoFullName);
+      return getRepoColor(index >= 0 ? index : 0);
+    }
+
+    function renderActivity() {
+      const container = document.getElementById('activityList');
+      const filtered = getFilteredActivity();
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p>No activity found for the selected filters.</p>
+          </div>
+        `;
+        sortedPeople = [];
+        updatePersonLabel();
+        return;
+      }
+
+      // Group by day first, then by person within each day
+      const byDay = new Map();
+      filtered.forEach(a => {
+        const dayKey = a.date.toDateString();
+        if (!byDay.has(dayKey)) {
+          byDay.set(dayKey, new Map());
+        }
+        const dayMap = byDay.get(dayKey);
+        if (!dayMap.has(a.author)) {
+          dayMap.set(a.author, { activities: [], avatar: a.avatar });
+        }
+        dayMap.get(a.author).activities.push(a);
+      });
+
+      // Sort days (most recent first)
+      const sortedDays = Array.from(byDay.entries()).sort((a, b) => new Date(b[0]) - new Date(a[0]));
+
+      // Get all unique people sorted by total activity
+      const personActivityCount = new Map();
+      filtered.forEach(a => {
+        personActivityCount.set(a.author, (personActivityCount.get(a.author) || 0) + 1);
+      });
+      sortedPeople = Array.from(personActivityCount.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name);
+
+      // Reset current person if needed
+      if (currentPersonIndex < 0 || currentPersonIndex >= sortedPeople.length) {
+        currentPersonIndex = 0;
+      }
+      updatePersonLabel();
+
+      // Render grouped view
+      container.innerHTML = sortedDays.map(([day, peopleMap]) => {
+        const dayDate = new Date(day);
+        const isToday = dayDate.toDateString() === new Date().toDateString();
+        const isYesterday = dayDate.toDateString() === new Date(Date.now() - 86400000).toDateString();
+        const dayLabel = isToday ? 'Today' : isYesterday ? 'Yesterday' : formatDayHeader(dayDate);
+
+        // Sort people within day by activity count
+        const sortedPeopleInDay = Array.from(peopleMap.entries())
+          .sort((a, b) => b[1].activities.length - a[1].activities.length);
+
+        const totalDayActivities = Array.from(peopleMap.values()).reduce((sum, p) => sum + p.activities.length, 0);
+        const dayRepos = new Set();
+        Array.from(peopleMap.values()).forEach(p => p.activities.forEach(a => dayRepos.add(a.repo)));
+
+        return `
+          <div class="day-group">
+            <div class="day-header">
+              <span>${dayLabel}</span>
+              <span class="day-count">${totalDayActivities} activities • ${peopleMap.size} people • ${dayRepos.size} repos</span>
+            </div>
+            ${sortedPeopleInDay.map(([author, data]) => {
+              const commits = data.activities.filter(a => a.type === 'commit').length;
+              const prs = data.activities.filter(a => a.type === 'pr').length;
+              const issues = data.activities.filter(a => a.type === 'issue').length;
+              const isCurrent = author === sortedPeople[currentPersonIndex];
+
+              return `
+                <div class="person-group ${isCurrent ? 'speaking expanded' : ''}" data-person="${author}">
+                  <div class="person-header" onclick="togglePerson(this.parentElement)">
+                    <img src="${data.avatar || 'https://github.com/ghost.png'}" alt="${author}">
+                    <span class="person-name">${author}</span>
+                    <div class="person-stats">
+                      ${commits > 0 ? `<span class="stat-pill commits">${commits}c</span>` : ''}
+                      ${prs > 0 ? `<span class="stat-pill prs">${prs}pr</span>` : ''}
+                      ${issues > 0 ? `<span class="stat-pill issues">${issues}i</span>` : ''}
+                    </div>
+                    <span class="expand-icon">▶</span>
+                  </div>
+                  <div class="person-activities">
+                    ${data.activities.map(a => `
+                      <div class="person-activity">
+                        <span class="type-badge type-${a.type}">${a.type === 'commit' ? 'C' : a.type === 'pr' ? 'PR' : 'I'}</span>
+                        <div class="activity-text">
+                          <a href="${a.url}" target="_blank" title="${escapeHtml(a.title)}">${escapeHtml(truncate(a.title, 60))}</a>
+                          <span class="repo-indicator" style="border-left: 2px solid ${getRepoColorByName(a.repo)}">${a.repoName}</span>
+                        </div>
+                        <span class="activity-time">${formatTime(a.date)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function togglePerson(el) {
+      el.classList.toggle('expanded');
+    }
+
+    function toggleCurrentPerson() {
+      if (sortedPeople.length === 0) return;
+      const currentPerson = sortedPeople[currentPersonIndex];
+      const groups = document.querySelectorAll(`.person-group[data-person="${currentPerson}"]`);
+      groups.forEach(g => g.classList.toggle('expanded'));
+    }
+
+    function nextPerson() {
+      if (sortedPeople.length === 0) return;
+
+      const currentPerson = sortedPeople[currentPersonIndex];
+      document.querySelectorAll(`.person-group[data-person="${currentPerson}"]`).forEach(g => {
+        g.classList.remove('speaking', 'expanded');
+      });
+
+      currentPersonIndex = (currentPersonIndex + 1) % sortedPeople.length;
+      highlightCurrentPerson();
+    }
+
+    function prevPerson() {
+      if (sortedPeople.length === 0) return;
+
+      const currentPerson = sortedPeople[currentPersonIndex];
+      document.querySelectorAll(`.person-group[data-person="${currentPerson}"]`).forEach(g => {
+        g.classList.remove('speaking', 'expanded');
+      });
+
+      currentPersonIndex = (currentPersonIndex - 1 + sortedPeople.length) % sortedPeople.length;
+      highlightCurrentPerson();
+    }
+
+    function highlightCurrentPerson() {
+      if (sortedPeople.length === 0) return;
+
+      const currentPerson = sortedPeople[currentPersonIndex];
+      updatePersonLabel();
+
+      document.querySelectorAll(`.person-group[data-person="${currentPerson}"]`).forEach(g => {
+        g.classList.add('speaking', 'expanded');
+      });
+
+      const first = document.querySelector(`.person-group[data-person="${currentPerson}"]`);
+      if (first) {
+        first.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function updatePersonLabel() {
+      const label = document.getElementById('currentPersonLabel');
+      if (sortedPeople.length === 0) {
+        label.textContent = '-';
+      } else {
+        label.textContent = `${currentPersonIndex + 1}/${sortedPeople.length}: ${sortedPeople[currentPersonIndex]}`;
+      }
+    }
+
+    function formatDayHeader(date) {
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}`;
+    }
+
+    function formatTime(date) {
+      return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    }
+
+    function truncate(str, len) {
+      return str.length > len ? str.substring(0, len) + '...' : str;
+    }
+
+    function renderTeamMembers() {
+      const container = document.getElementById('teamList');
+      const filtered = getFilteredActivity();
+
+      // Calculate activity per member
+      const memberActivity = new Map();
+      filtered.forEach(a => {
+        if (!memberActivity.has(a.author)) {
+          memberActivity.set(a.author, { count: 0, avatar: a.avatar, repos: new Set() });
+        }
+        const data = memberActivity.get(a.author);
+        data.count++;
+        data.repos.add(a.repo);
+      });
+
+      const sorted = Array.from(memberActivity.entries())
+        .sort((a, b) => b[1].count - a[1].count);
+
+      const maxActivity = sorted[0]?.[1].count || 1;
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="empty-state">No team activity found.</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(([username, data]) => `
+        <div class="team-member">
+          <img src="${data.avatar || 'https://github.com/ghost.png'}" alt="${username}">
+          <div class="member-info">
+            <span class="member-name">${username}</span>
+            <span class="member-stats">${data.count}</span>
+            <div class="member-repos">
+              ${Array.from(data.repos).map(repo => `
+                <span class="repo-dot" style="background: ${getRepoColorByName(repo)}" title="${repo}"></span>
+              `).join('')}
+            </div>
+            <div class="member-activity-bar">
+              <div class="fill" style="width: ${(data.count / maxActivity) * 100}%"></div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function populateMemberFilter() {
+      const select = document.getElementById('memberFilter');
+      const members = Array.from(teamMembers.keys()).sort();
+
+      select.innerHTML = '<option value="all">All Members</option>' +
+        members.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
+
+    function applyFilters() {
+      currentFilters.days = parseInt(document.getElementById('timeRange').value);
+      currentFilters.repo = document.getElementById('repoFilter').value;
+      currentFilters.member = document.getElementById('memberFilter').value;
+      currentFilters.type = document.getElementById('typeFilter').value;
+
+      updateStats();
+      renderActivity();
+      renderTeamMembers();
+    }
+
+    function refreshData() {
+      allActivity = [];
+      teamMembers.clear();
+
+      document.getElementById('activityList').innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <span>Loading from ${repos.length} repos...</span>
+        </div>
+      `;
+      document.getElementById('teamList').innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <span>Loading team...</span>
+        </div>
+      `;
+
+      loadData();
+    }
+
+    function generateSummary() {
+      const filtered = getFilteredActivity();
+      const days = currentFilters.days;
+
+      const commits = filtered.filter(a => a.type === 'commit');
+      const prs = filtered.filter(a => a.type === 'pr');
+      const issues = filtered.filter(a => a.type === 'issue');
+
+      // Group by author
+      const byAuthor = new Map();
+      filtered.forEach(a => {
+        if (!byAuthor.has(a.author)) {
+          byAuthor.set(a.author, []);
+        }
+        byAuthor.get(a.author).push(a);
+      });
+
+      // Group by repo
+      const byRepo = new Map();
+      filtered.forEach(a => {
+        if (!byRepo.has(a.repo)) {
+          byRepo.set(a.repo, []);
+        }
+        byRepo.get(a.repo).push(a);
+      });
+
+      // Today's activity
+      const today = new Date().toDateString();
+      const todayActivity = filtered.filter(a => a.date.toDateString() === today);
+
+      const summaryHtml = `
+        <div style="margin-bottom: 16px;">
+          <h4 style="color: var(--text-secondary); margin-bottom: 8px; font-size: 0.75rem;">📅 Today (${todayActivity.length} activities)</h4>
+          <ul class="summary-list">
+            ${todayActivity.length === 0 ? '<li style="color: var(--text-secondary);">No activity yet today</li>' :
+              Array.from(new Set(todayActivity.map(a => a.author))).slice(0, 5).map(author => {
+                const acts = todayActivity.filter(a => a.author === author);
+                const repoSet = new Set(acts.map(a => a.repoName));
+                return `<li><span class="bullet">•</span> <strong>${author}</strong>: ${acts.length} in ${Array.from(repoSet).join(', ')}</li>`;
+              }).join('')}
+          </ul>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="color: var(--text-secondary); margin-bottom: 8px; font-size: 0.75rem;">📦 By Repository</h4>
+          <ul class="summary-list">
+            ${Array.from(byRepo.entries())
+              .sort((a, b) => b[1].length - a[1].length)
+              .map(([repo, activities]) => {
+                const repoName = repos.find(r => getRepoFullName(r) === repo)?.name || repo;
+                return `<li><span class="bullet">•</span> <strong>${repoName}</strong>: ${activities.length} (${activities.filter(a => a.type === 'commit').length}c, ${activities.filter(a => a.type === 'pr').length}pr)</li>`;
+              }).join('')}
+          </ul>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <h4 style="color: var(--text-secondary); margin-bottom: 8px; font-size: 0.75rem;">👥 By Person</h4>
+          <ul class="summary-list">
+            ${Array.from(byAuthor.entries())
+              .sort((a, b) => b[1].length - a[1].length)
+              .slice(0, 6)
+              .map(([author, activities]) => {
+                const repoSet = new Set(activities.map(a => a.repoName));
+                return `<li><span class="bullet">•</span> <strong>${author}</strong>: ${activities.length} across ${repoSet.size} repo${repoSet.size > 1 ? 's' : ''}</li>`;
+              }).join('')}
+          </ul>
+        </div>
+
+        <div>
+          <h4 style="color: var(--text-secondary); margin-bottom: 8px; font-size: 0.75rem;">🔥 Key PRs</h4>
+          <ul class="summary-list">
+            ${prs.filter(p => p.state === 'merged').slice(0, 4).map(pr => `
+              <li><span class="bullet">•</span> <a href="${pr.url}" target="_blank" style="color: var(--accent-blue);">${escapeHtml(truncate(pr.title, 40))}</a> — ${pr.repoName}</li>
+            `).join('') || '<li style="color: var(--text-secondary);">No merged PRs</li>'}
+          </ul>
+        </div>
+      `;
+
+      document.getElementById('summaryContent').innerHTML = summaryHtml;
+      document.getElementById('summarySection').classList.remove('hidden');
+      document.getElementById('summarySection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copySummary() {
+      const filtered = getFilteredActivity();
+      const days = currentFilters.days;
+
+      const commits = filtered.filter(a => a.type === 'commit');
+      const prs = filtered.filter(a => a.type === 'pr');
+
+      const text = `## Cross-Repo Standup Summary
+Last ${days} days across ${repos.length} repositories
+
+### Repositories
+${repos.map(r => `- ${getRepoFullName(r)}`).join('\n')}
+
+### Overview
+- ${commits.length} commits from ${new Set(commits.map(c => c.author)).size} contributors
+- ${prs.length} pull requests (${prs.filter(p => p.state === 'merged').length} merged)
+
+### Recent PRs Merged
+${prs.filter(p => p.state === 'merged').slice(0, 5).map(pr => `- [${pr.repoName}] ${pr.title} (#${pr.number}) by @${pr.author}`).join('\n')}
+`;
+
+      navigator.clipboard.writeText(text);
+      showToast('Summary copied!', 'success');
+    }
+
+    function copyNotes() {
+      const notes = document.getElementById('standupNotes').value;
+      navigator.clipboard.writeText(notes);
+      showToast('Notes copied!', 'success');
+    }
+
+    function showError(message) {
+      document.getElementById('activityList').innerHTML = `
+        <div class="error-state">
+          <h3>Error Loading Data</h3>
+          <p>${message}</p>
+          <button class="btn" onclick="refreshData()" style="margin-top: 16px;">Try Again</button>
+        </div>
+      `;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
